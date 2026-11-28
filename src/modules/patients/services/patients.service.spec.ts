@@ -30,7 +30,12 @@ describe('PatientsService', () => {
       tagsForPatients: jest.fn().mockResolvedValue(new Map()),
       assignToPatient: jest.fn().mockResolvedValue({ patientId: 'patient-1', tags: [] }),
     };
-    service = new PatientsService(repo as never, audit as never, tagsService as never);
+    service = new PatientsService(
+      repo as never,
+      audit as never,
+      tagsService as never,
+      { claim: jest.fn().mockResolvedValue('user-1') } as never,
+    );
   });
 
   describe('list', () => {
