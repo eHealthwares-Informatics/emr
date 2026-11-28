@@ -35,10 +35,13 @@ import { SeedsModule } from './modules/seeds/seeds.module';
 import { PrintsModule } from './modules/prints/prints.module';
 import { PatientInsightsModule } from './modules/patient-insights/patient-insights.module';
 import { UploadsModule } from './modules/uploads/uploads.module';
+import { ActivityModule } from './modules/activity/activity.module';
+import { ScheduleModule } from '@nestjs/schedule';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
+    ScheduleModule.forRoot(),
     JwtModule.register({}),
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],
@@ -84,6 +87,7 @@ import { UploadsModule } from './modules/uploads/uploads.module';
     PrintsModule,
     PatientInsightsModule,
     UploadsModule,
+    ActivityModule,
   ],
   controllers: [HealthController],
   providers: [
