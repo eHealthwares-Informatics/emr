@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { StaffOrmEntity } from '../entities/staff.orm-entity';
 import { CreateStaffDto, UpdateStaffDto } from '../dto/staff.dto';
+import { IdentityRegistryClient } from '../../patients/services/identity-registry.client';
 import { TenantContext } from '../../../common/tenant-context';
 import { ListQueryDto } from '../../../shared/dto/list-query.dto';
 import { applySort, dslFilterValue } from '../../../database/list';
@@ -22,6 +23,7 @@ export class StaffService {
   constructor(
     @InjectRepository(StaffOrmEntity)
     private readonly repo: Repository<StaffOrmEntity>,
+    private readonly registry: IdentityRegistryClient,
   ) {}
 
   async list(
@@ -95,9 +97,24 @@ export class StaffService {
   }
 
   async create(dto: CreateStaffDto, tenant: TenantContext) {
+    const staffNumber = dto.staffNumber?.trim() || generateNumber('STF');
+
+    // Claim the person first: a phone/email already owned by someone in this
+    // organisation is refused (409) instead of creating a second staff record.
+    const userId = await this.registry.claim({
+      organizationId: tenant.organizationId,
+      name: [dto.firstName, dto.lastName].filter(Boolean).join(' ') || staffNumber,
+      phone: dto.phone ?? null,
+      email: dto.email ?? null,
+      module: 'emr',
+      artifactType: 'staff',
+      artifactId: staffNumber,
+    });
+
     const entity = this.repo.create({
       ...dto,
-      staffNumber: dto.staffNumber?.trim() || generateNumber('STF'),
+      userId,
+      staffNumber,
       isActive: dto.isActive ?? true,
       organizationId: tenant.organizationId,
       locationId: tenant.locationId,
