@@ -19,7 +19,10 @@ describe('StaffService', () => {
 
   beforeEach(() => {
     repo = repoMock();
-    service = new StaffService(repo as never, { claim: jest.fn().mockResolvedValue(\'user-1\') } as never);
+    service = new StaffService(
+      repo as never,
+      { claim: jest.fn().mockResolvedValue('user-1') } as never,
+    );
   });
 
   describe('list', () => {
