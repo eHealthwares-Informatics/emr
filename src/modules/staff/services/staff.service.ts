@@ -1,8 +1,10 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { IsNull, Repository } from 'typeorm';
 import { StaffOrmEntity } from '../entities/staff.orm-entity';
 import { CreateStaffDto, UpdateStaffDto } from '../dto/staff.dto';
+import { IdentityRegistryClient } from '../../patients/services/identity-registry.client';
+import type { StaffRoleType } from '../../../shared/domain/enums';
 import { TenantContext } from '../../../common/tenant-context';
 import { ListQueryDto } from '../../../shared/dto/list-query.dto';
 import { applySort, dslFilterValue } from '../../../database/list';
@@ -22,6 +24,7 @@ export class StaffService {
   constructor(
     @InjectRepository(StaffOrmEntity)
     private readonly repo: Repository<StaffOrmEntity>,
+    private readonly registry: IdentityRegistryClient,
   ) {}
 
   async list(
@@ -95,14 +98,100 @@ export class StaffService {
   }
 
   async create(dto: CreateStaffDto, tenant: TenantContext) {
+    const staffNumber = dto.staffNumber?.trim() || generateNumber('STF');
+
+    // Claim the person first: a phone/email already owned by someone in this
+    // organisation is refused (409) instead of creating a second staff record.
+    const userId = await this.registry.claim({
+      organizationId: tenant.organizationId,
+      name: [dto.firstName, dto.lastName].filter(Boolean).join(' ') || staffNumber,
+      phone: dto.phone ?? null,
+      email: dto.email ?? null,
+      module: 'emr',
+      artifactType: 'staff',
+      artifactId: staffNumber,
+    });
+
     const entity = this.repo.create({
       ...dto,
-      staffNumber: dto.staffNumber?.trim() || generateNumber('STF'),
+      userId,
+      staffNumber,
       isActive: dto.isActive ?? true,
       organizationId: tenant.organizationId,
       locationId: tenant.locationId,
     });
     return this.repo.save(entity);
+  }
+
+  /**
+   * Doctors with their online slots for a date.
+   *
+   * Falls back to a Mon–Fri 09:00–12:00 / 30-minute window when a clinician has
+   * no explicit availability, so the patient app always has bookable times
+   * while the rota is being filled in.
+   */
+  async specialists(
+    date: string,
+    tenant: TenantContext,
+    filters: { specialty?: string } = {},
+  ) {
+    const day = new Date(`${date}T00:00:00Z`);
+    const weekday = Number.isNaN(day.getTime()) ? new Date().getUTCDay() : day.getUTCDay();
+
+    const rows = await this.repo.find({
+      where: {
+        organizationId: tenant.organizationId as string,
+        roleType: 'Doctor' as StaffRoleType,
+        isActive: true,
+        deletedAt: IsNull(),
+      },
+      order: { firstName: 'ASC', lastName: 'ASC' },
+    });
+
+    const DEFAULT_WINDOWS = [
+      { weekday, startTime: '09:00', endTime: '12:00', slotMinutes: 30 },
+      { weekday, startTime: '14:00', endTime: '17:00', slotMinutes: 30 },
+    ];
+
+    return rows
+      .map((staff) => {
+        const windows = (staff.onlineAvailability ?? []).filter((w) => w.weekday === weekday);
+        const effective = windows.length ? windows : DEFAULT_WINDOWS;
+        return {
+          id: staff.id,
+          staffNumber: staff.staffNumber,
+          name: [staff.firstName, staff.lastName].filter(Boolean).join(' '),
+          specialty: staff.category ?? 'General Practice',
+          phone: staff.phone,
+          slots: this.expandSlots(effective),
+        };
+      })
+      .filter((doctor) =>
+        filters.specialty
+          ? doctor.specialty?.toLowerCase() === filters.specialty.toLowerCase()
+          : true,
+      );
+  }
+
+  /** "09:00 → 12:00, 30 min" becomes ["09:00", "09:30", …]. */
+  private expandSlots(
+    windows: Array<{ startTime: string; endTime: string; slotMinutes: number }>,
+  ): string[] {
+    const out: string[] = [];
+    for (const window of windows) {
+      const [sh, sm] = window.startTime.split(':').map(Number);
+      const [eh, em] = window.endTime.split(':').map(Number);
+      const step = Math.max(5, window.slotMinutes || 30);
+      let cursor = sh * 60 + sm;
+      const end = eh * 60 + em;
+      while (cursor + step <= end) {
+        out.push(
+          `${String(Math.floor(cursor / 60)).padStart(2, '0')}:${String(cursor % 60).padStart(2, '0')}`,
+        );
+        cursor += step;
+      }
+    }
+    return out;
   }
 
   async update(id: string, dto: UpdateStaffDto, tenant: TenantContext) {

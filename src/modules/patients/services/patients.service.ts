@@ -10,6 +10,7 @@ import { CreatePatientDto, UpdatePatientDto } from '../dto/patient.dto';
 import { TagsService } from '../../tags/services/tags.service';
 import type { TagSummary } from '../../tags/services/tags.service';
 import { TenantContext } from '../../../common/tenant-context';
+import { IdentityRegistryClient } from './identity-registry.client';
 import { AuditLogService } from '../../../common/audit/services/audit-log.service';
 import type { RequestUser } from '../../../common/decorators/current-user.decorator';
 import { ListQueryDto } from '../../../shared/dto/list-query.dto';
@@ -31,6 +32,7 @@ export class PatientsService {
     private readonly repo: Repository<PatientOrmEntity>,
     private readonly auditLogService: AuditLogService,
     private readonly tagsService: TagsService,
+    private readonly registry: IdentityRegistryClient,
   ) {}
 
   private audit(entry: {
@@ -189,8 +191,22 @@ export class PatientsService {
       );
     }
 
+    // Identity owns phone/email per organisation: claim the person first, so a
+    // duplicate number is refused here instead of becoming a second person.
+    const userId = await this.registry.claim({
+      organizationId: tenant.organizationId,
+      name: [dto.firstName, dto.lastName].filter(Boolean).join(' ') || patientId,
+      phone: dto.phone ?? null,
+      email: dto.email ?? null,
+      module: 'emr',
+      artifactType: 'patient',
+      artifactId: patientId,
+      createdBy: user?.sub ?? null,
+    });
+
     const entity = this.repo.create({
       ...dto,
+      userId,
       patientId,
       organizationId: tenant.organizationId,
       locationId: tenant.locationId,
