@@ -43,6 +43,25 @@ export class StaffController {
     };
   }
 
+  @Get('specialists')
+  @ApiOperation({
+    summary: 'Doctors with their online slots for a date',
+    description:
+      'Slots are derived from each clinician\'s weekly availability; a clinician ' +
+      'without a rota falls back to Mon–Fri 09:00–12:00 / 14:00–17:00, 30 minutes.',
+  })
+  specialists(
+    @Query('date') date: string,
+    @CurrentUser() user: RequestUser,
+    @Query('specialty') specialty?: string,
+  ) {
+    return this.service.specialists(
+      date ?? new Date().toISOString().slice(0, 10),
+      tenantFromUser(user),
+      { specialty },
+    );
+  }
+
   @Get(':id')
   @ApiOperation({ summary: 'Get staff member by id' })
   get(@Param('id') id: string, @CurrentUser() user: RequestUser) {

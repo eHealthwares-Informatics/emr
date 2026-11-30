@@ -57,6 +57,19 @@ export class StaffOrmEntity extends EmrBaseEntity {
   @Column({ name: 'participant_id', type: 'text', nullable: true })
   participantId!: string | null;
 
+  /**
+   * Weekly online consultation windows. Slots for a given date are derived from
+   * these (weekday + start/end + slot length), so a doctor's availability is
+   * data, not a hardcoded list in the app.
+   */
+  @Column({ name: 'online_availability', type: 'simple-json', nullable: true })
+  onlineAvailability!: Array<{
+    weekday: number;
+    startTime: string;
+    endTime: string;
+    slotMinutes: number;
+  }> | null;
+
   @Column({ name: 'is_active', type: 'boolean', default: true })
   isActive!: boolean;
 
