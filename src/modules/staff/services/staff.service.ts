@@ -135,8 +135,14 @@ export class StaffService {
     tenant: TenantContext,
     filters: { specialty?: string } = {},
   ) {
-    const day = new Date(`${date}T00:00:00Z`);
-    const weekday = Number.isNaN(day.getTime()) ? new Date().getUTCDay() : day.getUTCDay();
+    const requestDay = new Date(`${date}T00:00:00Z`);
+    const weekday = Number.isNaN(requestDay.getTime())
+      ? new Date().getUTCDay()
+      : requestDay.getUTCDay();
+    const isToday = date === new Date().toISOString().slice(0, 10);
+    // A slot must be bookable: give a 30-minute lead so nobody books "now".
+    const earliest = new Date(Date.now() + 30 * 60 * 1000);
+    const earliestMinutes = earliest.getUTCHours() * 60 + earliest.getUTCMinutes();
 
     const rows = await this.repo.find({
       where: {
@@ -153,24 +159,48 @@ export class StaffService {
       { weekday, startTime: '14:00', endTime: '17:00', slotMinutes: 30 },
     ];
 
-    return rows
-      .map((staff) => {
-        const windows = (staff.onlineAvailability ?? []).filter((w) => w.weekday === weekday);
-        const effective = windows.length ? windows : DEFAULT_WINDOWS;
-        return {
-          id: staff.id,
-          staffNumber: staff.staffNumber,
-          name: [staff.firstName, staff.lastName].filter(Boolean).join(' '),
-          specialty: staff.category ?? 'General Practice',
-          phone: staff.phone,
-          slots: this.expandSlots(effective),
-        };
-      })
-      .filter((doctor) =>
-        filters.specialty
-          ? doctor.specialty?.toLowerCase() === filters.specialty.toLowerCase()
-          : true,
-      );
+    const build = (
+      staff: (typeof rows)[number],
+      windows: Array<{ startTime: string; endTime: string; slotMinutes: number }>,
+    ) => ({
+      id: staff.id,
+      staffNumber: staff.staffNumber,
+      name: [staff.firstName, staff.lastName].filter(Boolean).join(' '),
+      specialty: staff.category ?? 'General Practice',
+      phone: staff.phone,
+      slots: this.expandSlots(windows).filter(
+        (slot) => !isToday || this.toMinutes(slot) > earliestMinutes,
+      ),
+    });
+
+    let specialists = rows.map((staff) => {
+      const rota = staff.onlineAvailability ?? [];
+      if (!rota.length) {
+        // No rota configured: treat as an always-on clinician, but only for
+        // weekdays — weekends belong to whoever has a weekend rota.
+        return build(staff, weekday >= 1 && weekday <= 5 ? DEFAULT_WINDOWS : []);
+      }
+      return build(staff, rota.filter((w) => w.weekday === weekday));
+    });
+
+    // Coverage guarantee: a patient must always be able to reach someone, so if
+    // nobody is on the rota for this day, open the default windows for all.
+    if (!specialists.some((d) => d.slots.length > 0) && rows.length) {
+      specialists = rows.map((staff) => build(staff, DEFAULT_WINDOWS));
+    }
+
+    const available = specialists.filter((doctor) => doctor.slots.length > 0);
+    return filters.specialty
+      ? available.filter(
+          (doctor) =>
+            doctor.specialty?.toLowerCase() === filters.specialty?.toLowerCase(),
+        )
+      : available;
+  }
+
+  private toMinutes(slot: string): number {
+    const [h, m] = slot.split(':').map(Number);
+    return h * 60 + m;
   }
 
   /** "09:00 → 12:00, 30 min" becomes ["09:00", "09:30", …]. */
