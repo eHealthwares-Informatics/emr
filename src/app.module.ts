@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import { Module } from '@nestjs/common';
+import { RequestMetricsModule } from './common/request-metrics/request-metrics.module';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -40,6 +41,7 @@ import { ScheduleModule } from '@nestjs/schedule';
 
 @Module({
   imports: [
+    RequestMetricsModule.forRoot('emr'),
     ConfigModule.forRoot({ isGlobal: true }),
     ScheduleModule.forRoot(),
     JwtModule.register({}),
