@@ -136,6 +136,11 @@ export class PatientSelfController {
     return this.appointments.create(
       {
         patientId: patient.patientId,
+        // The patient-facing booking DTO has no name; derive it from the
+        // resolved patient so the not-null patient_name column is satisfied.
+        patientName:
+          [patient.firstName, patient.lastName].filter(Boolean).join(' ') ||
+          patient.patientId,
         date: dto.date,
         startTime: dto.startTime,
         appointmentType: dto.appointmentType,
