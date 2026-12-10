@@ -144,6 +144,36 @@ describe('AppointmentsService', () => {
       );
     });
 
+    it('scopes strictly to the selected organisation and location', async () => {
+      repo.qbState.list = [];
+      repo.qbState.total = 0;
+      await service.list(listQuery(), tenant);
+      const qb = repo.createQueryBuilder.mock.results[0].value;
+      const sql = qb.andWhere.mock.calls.map(([value]: [string]) => value);
+      expect(sql).toContain(
+        'appointment.organization_id = :tenantOrganizationId',
+      );
+      expect(sql).toContain('appointment.location_id = :tenantLocationId');
+      expect(sql.join(' ')).not.toContain('IS NULL');
+    });
+
+    it('shows only global rows for a super admin in "global" scope', async () => {
+      repo.qbState.list = [];
+      repo.qbState.total = 0;
+      await service.list(listQuery(), {
+        organizationId: null,
+        locationId: null,
+        isGlobalAdmin: true,
+        isSuperAdmin: true,
+        organizationScope: 'global',
+        userId: 'user-1',
+      });
+      const qb = repo.createQueryBuilder.mock.results[0].value;
+      expect(qb.andWhere).toHaveBeenCalledWith(
+        'appointment.organization_id IS NULL',
+      );
+    });
+
     it('filters by patient free-text against name or MRN', async () => {
       repo.qbState.list = [];
       repo.qbState.total = 0;
@@ -174,6 +204,23 @@ describe('AppointmentsService', () => {
       expect(saved.status).toBe('SCHEDULED');
       expect(saved.priority).toBe('ROUTINE');
       expect(saved.organizationId).toBe('org-1');
+      // Falls back to the caller's location when none was picked.
+      expect(saved.locationId).toBe('loc-1');
+    });
+
+    it('stores the picked schedule location as the tenant location', async () => {
+      const saved = await service.create(
+        {
+          patientId: 'patient-1',
+          patientName: 'Ada Obi',
+          date: '2026-01-05',
+          scheduleLocation: 'loc-picked',
+        } as never,
+        tenant,
+        user,
+      );
+      expect(saved.locationId).toBe('loc-picked');
+      expect(saved.scheduleLocation).toBe('loc-picked');
     });
   });
 

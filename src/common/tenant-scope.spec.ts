@@ -36,6 +36,47 @@ describe('tenant-scope', () => {
     expect(builder.andWhere).not.toHaveBeenCalled();
   });
 
+  it('still applies a picked location in "all" organisation scope', () => {
+    const builder = qb();
+    applyTenantScope(
+      builder,
+      'o',
+      tenant({
+        isSuperAdmin: true,
+        organizationScope: 'all',
+        organizationId: null,
+        locationId: 'loc-a',
+      }),
+    );
+    expect(builder.andWhere).toHaveBeenCalledTimes(1);
+    expect(builder.andWhere).toHaveBeenCalledWith(
+      expect.stringContaining(
+        'o.location_id = :tenantLocationId OR o.location_id IS NULL',
+      ),
+      { tenantLocationId: 'loc-a' },
+    );
+  });
+
+  it('strict organisation mode drops shared/null-org rows', () => {
+    const builder = qb();
+    applyTenantScope(builder, 'o', tenant(), { mode: 'strict' });
+    expect(builder.andWhere).toHaveBeenCalledWith(
+      'o.organization_id = :tenantOrganizationId',
+      { tenantOrganizationId: 'org-a' },
+    );
+  });
+
+  it('strict location mode excludes rows with no location', () => {
+    const builder = qb();
+    applyTenantScope(builder, 'o', tenant({ locationId: 'loc-a' }), {
+      locationMode: 'strict',
+    });
+    expect(builder.andWhere).toHaveBeenCalledWith(
+      'o.location_id = :tenantLocationId',
+      { tenantLocationId: 'loc-a' },
+    );
+  });
+
   it('filters to null-org rows in global scope', () => {
     const builder = qb();
     applyTenantScope(
