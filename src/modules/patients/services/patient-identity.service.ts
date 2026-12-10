@@ -103,12 +103,16 @@ export class PatientIdentityService {
   private async findByPhone(phone: string) {
     const digits = phone.replace(/\D/g, '');
     if (!digits) return null;
+    // Numbers arrive as 0803…, 234803… or +234803…; compare the last 10 digits
+    // (plus the exact form) so a normalized inbound number still finds a row
+    // stored in local format.
+    const last10 = digits.slice(-10);
     return this.repo
       .createQueryBuilder('patient')
       .where('patient.deleted_at IS NULL')
       .andWhere(
-        "regexp_replace(coalesce(patient.phone, ''), '\\D', '', 'g') = :digits",
-        { digits },
+        "(regexp_replace(coalesce(patient.phone, ''), '\\D', '', 'g') = :digits OR right(regexp_replace(coalesce(patient.phone, ''), '\\D', '', 'g'), 10) = :last10)",
+        { digits, last10 },
       )
       .limit(1)
       .getOne();
