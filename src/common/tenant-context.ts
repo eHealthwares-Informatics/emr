@@ -84,15 +84,19 @@ export function resolveTenantClaims<T extends Record<string, any>>(
         organizationScope = 'org';
       }
     }
+  }
 
-    const rawLocation = headerValue(headers['x-location-id']);
-    if (rawLocation !== undefined) {
-      const marker = rawLocation.trim().toLowerCase();
-      if (ALL_ORG_MARKERS.has(marker) || GLOBAL_ORG_MARKERS.has(marker)) {
-        locationId = null;
-      } else {
-        locationId = rawLocation.trim();
-      }
+  // Any signed-in user may pick a working location within their organisation;
+  // the org filter still bounds the result. Only a super admin may clear the
+  // location scope with an "all"/"global" marker — for everyone else a blank
+  // marker falls back to the location on their profile.
+  const rawLocation = headerValue(headers['x-location-id']);
+  if (rawLocation !== undefined) {
+    const marker = rawLocation.trim().toLowerCase();
+    if (ALL_ORG_MARKERS.has(marker) || GLOBAL_ORG_MARKERS.has(marker)) {
+      if (isSuperAdmin) locationId = null;
+    } else {
+      locationId = rawLocation.trim();
     }
   }
 
