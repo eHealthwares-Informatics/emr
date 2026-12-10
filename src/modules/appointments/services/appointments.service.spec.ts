@@ -174,6 +174,17 @@ describe('AppointmentsService', () => {
       );
     });
 
+    it('search also matches the conversation id', async () => {
+      repo.qbState.list = [];
+      repo.qbState.total = 0;
+      await service.list(listQuery({ search: 'conv-123' }), tenant);
+      const qb = repo.createQueryBuilder.mock.results[0].value;
+      expect(qb.andWhere).toHaveBeenCalledWith(
+        expect.stringContaining('appointment.conversation_id ILIKE :search'),
+        { search: '%conv-123%' },
+      );
+    });
+
     it('filters by patient free-text against name or MRN', async () => {
       repo.qbState.list = [];
       repo.qbState.total = 0;
