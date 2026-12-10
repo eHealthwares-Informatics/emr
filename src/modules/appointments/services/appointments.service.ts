@@ -13,7 +13,11 @@ import {
   RescheduleAppointmentDto,
   UpdateAppointmentDto,
 } from '../dto/appointment.dto';
-import { TenantContext } from '../../../common/tenant-context';
+import {
+  normalizeTenantId,
+  TenantContext,
+} from '../../../common/tenant-context';
+import { applyTenantScope } from '../../../common/tenant-scope';
 import { TenantLocationService } from '../../../common/tenant-location.service';
 import type { RequestUser } from '../../../common/decorators/current-user.decorator';
 import { ListQueryDto } from '../../../shared/dto/list-query.dto';
@@ -61,19 +65,13 @@ export class AppointmentsService {
       .createQueryBuilder('appointment')
       .where('appointment.deleted_at IS NULL');
 
-    if (tenant.organizationId) {
-      qb.andWhere(
-        '(appointment.organization_id = :orgId OR appointment.organization_id IS NULL)',
-        { orgId: tenant.organizationId },
-      );
-    }
-
-    if (tenant.locationId) {
-      qb.andWhere(
-        '(appointment.location_id = :locId OR appointment.location_id IS NULL)',
-        { locId: tenant.locationId },
-      );
-    }
+    // Appointments are transactional: a selected organisation/location must
+    // actually narrow the list (including the "Global" org scope and the
+    // super-admin "All organisations" + picked location combination).
+    applyTenantScope(qb, 'appointment', tenant, {
+      mode: 'strict',
+      locationMode: 'strict',
+    });
 
     if (query.search) {
       qb.andWhere(
@@ -182,8 +180,16 @@ export class AppointmentsService {
     tenant: TenantContext,
     user: RequestUser,
   ) {
+    // The form's "Schedule location" picker posts `scheduleLocation`; treat it
+    // and `locationId` as the same clinical site so the tenant location filter
+    // matches what the user actually picked.
+    const explicitLocation =
+      normalizeTenantId(dto.locationId) ??
+      normalizeTenantId(dto.scheduleLocation);
+    const locationId = explicitLocation ?? tenant.locationId;
+
     await this.tenantLocations.assertBelongsToOrganization(
-      dto.locationId,
+      locationId,
       tenant.organizationId,
     );
     const entity = this.repo.create({
@@ -192,7 +198,9 @@ export class AppointmentsService {
       status: 'SCHEDULED',
       priority: dto.priority ?? 'ROUTINE',
       organizationId: tenant.organizationId,
-      locationId: dto.locationId ?? tenant.locationId,
+      locationId,
+      scheduleLocation:
+        normalizeTenantId(dto.scheduleLocation) ?? explicitLocation,
       createdById: user.sub,
     });
     const saved = await this.repo.save(entity);
@@ -210,13 +218,22 @@ export class AppointmentsService {
         'Completed or cancelled appointments cannot be edited',
       );
     }
-    if (dto.locationId !== undefined) {
+    if (dto.locationId !== undefined || dto.scheduleLocation !== undefined) {
+      const explicitLocation =
+        normalizeTenantId(dto.locationId) ??
+        normalizeTenantId(dto.scheduleLocation);
+      const locationId = explicitLocation ?? tenant.locationId;
       await this.tenantLocations.assertBelongsToOrganization(
-        dto.locationId,
+        locationId,
         tenant.organizationId,
       );
+      Object.assign(appointment, dto);
+      appointment.locationId = locationId;
+      appointment.scheduleLocation =
+        normalizeTenantId(dto.scheduleLocation) ?? explicitLocation;
+    } else {
+      Object.assign(appointment, dto);
     }
-    Object.assign(appointment, dto);
     const saved = await this.repo.save(appointment);
     void this.externalNotifications.notifyAppointment(saved, 'updated');
     return saved;
@@ -372,12 +389,10 @@ export class AppointmentsService {
       .where('appointment.id = :id', { id })
       .andWhere('appointment.deleted_at IS NULL');
 
-    if (tenant.organizationId) {
-      qb.andWhere(
-        '(appointment.organization_id = :orgId OR appointment.organization_id IS NULL)',
-        { orgId: tenant.organizationId },
-      );
-    }
+    applyTenantScope(qb, 'appointment', tenant, {
+      mode: 'strict',
+      locationMode: 'strict',
+    });
 
     const appointment = await qb.getOne();
     if (!appointment) {

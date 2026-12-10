@@ -7,6 +7,7 @@ import { PatientOrmEntity } from '../../patients/entities/patient.orm-entity';
 import { RequestOrmEntity } from '../../requests/entities/request.orm-entity';
 import { EncounterOrmEntity } from '../../encounters/entities/encounter.orm-entity';
 import { TenantContext } from '../../../common/tenant-context';
+import { applyTenantScope } from '../../../common/tenant-scope';
 
 const TODAY_APPOINTMENT_SORT: Record<string, string> = {
   appointmentNumber: 'appointment.appointment_number',
@@ -124,12 +125,10 @@ export class DashboardService {
       .where('appointment.date = :today', { today })
       .andWhere('appointment.deleted_at IS NULL');
 
-    if (tenant.organizationId) {
-      qb.andWhere(
-        '(appointment.organization_id = :orgId OR appointment.organization_id IS NULL)',
-        { orgId: tenant.organizationId },
-      );
-    }
+    applyTenantScope(qb, 'appointment', tenant, {
+      mode: 'strict',
+      locationMode: 'strict',
+    });
 
     qb.orderBy('appointment.startTime', 'ASC');
 
@@ -149,12 +148,10 @@ export class DashboardService {
       })
       .andWhere('appointment.deleted_at IS NULL');
 
-    if (tenant.organizationId) {
-      qb.andWhere(
-        '(appointment.organization_id = :orgId OR appointment.organization_id IS NULL)',
-        { orgId: tenant.organizationId },
-      );
-    }
+    applyTenantScope(qb, 'appointment', tenant, {
+      mode: 'strict',
+      locationMode: 'strict',
+    });
 
     qb.orderBy('appointment.date', 'ASC').addOrderBy(
       'appointment.startTime',

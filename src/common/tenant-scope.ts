@@ -2,6 +2,7 @@ import { ForbiddenException } from '@nestjs/common';
 import { normalizeTenantId, TenantContext } from './tenant-context';
 
 export type TenantScopeMode = 'shared-read' | 'strict';
+export type TenantLocationScopeMode = 'shared-read' | 'strict';
 
 type TenantRow = {
   organizationId?: string | null;
@@ -14,26 +15,38 @@ interface QueryBuilderLike {
 
 /**
  * Canonical tenant predicate:
- * - super admin (`all`)    → no filter
+ * - super admin (`all`)    → no organisation filter (an explicit location still applies)
  * - super admin (`global`) → `organization_id IS NULL`
  * - org user (`shared-read`) → own org OR shared/null rows
  * - org user (`strict`)    → own org only
+ *
+ * Location is `shared-read` by default (own location OR rows with none). Pass
+ * `locationMode: 'strict'` for transactional rows (e.g. appointments) where a
+ * null location must not leak into every selected location.
  */
 export function applyTenantScope(
   qb: QueryBuilderLike,
   alias: string,
   tenant?: TenantContext | null,
-  options?: { mode?: TenantScopeMode },
+  options?: {
+    mode?: TenantScopeMode;
+    locationMode?: TenantLocationScopeMode;
+  },
 ): void {
   if (!tenant) return;
 
+  const locationMode = options?.locationMode ?? 'shared-read';
+
   if (tenant.isSuperAdmin && tenant.organizationScope === 'all') {
+    // No organisation filter, but a picked location must still narrow the list.
+    applyLocationScope(qb, alias, tenant, locationMode);
     return;
   }
 
   if (tenant.organizationScope === 'global') {
     qb.andWhere(`${alias}.organization_id IS NULL`);
   } else if (tenant.isSuperAdmin && !tenant.organizationId) {
+    applyLocationScope(qb, alias, tenant, locationMode);
     return;
   } else if ((options?.mode ?? 'shared-read') === 'shared-read') {
     qb.andWhere(
@@ -48,12 +61,28 @@ export function applyTenantScope(
     qb.andWhere(`${alias}.organization_id IS NULL AND 1 = 0`);
   }
 
-  if (tenant.locationId) {
-    qb.andWhere(
-      `(${alias}.location_id = :tenantLocationId OR ${alias}.location_id IS NULL)`,
-      { tenantLocationId: tenant.locationId },
-    );
+  applyLocationScope(qb, alias, tenant, locationMode);
+}
+
+function applyLocationScope(
+  qb: QueryBuilderLike,
+  alias: string,
+  tenant: TenantContext,
+  mode: TenantLocationScopeMode,
+): void {
+  if (!tenant.locationId) return;
+
+  if (mode === 'strict') {
+    qb.andWhere(`${alias}.location_id = :tenantLocationId`, {
+      tenantLocationId: tenant.locationId,
+    });
+    return;
   }
+
+  qb.andWhere(
+    `(${alias}.location_id = :tenantLocationId OR ${alias}.location_id IS NULL)`,
+    { tenantLocationId: tenant.locationId },
+  );
 }
 
 export function isSharedRow(row: TenantRow | null | undefined): boolean {
