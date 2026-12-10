@@ -389,9 +389,13 @@ export class AppointmentsService {
       .where('appointment.id = :id', { id })
       .andWhere('appointment.deleted_at IS NULL');
 
+    // Direct-by-id access (detail page, notification link) stays organisation
+    // scoped, but not location scoped: the row is addressed explicitly and a
+    // clinician with a different working location must still be able to open
+    // or act on it. Lists remain strictly location filtered.
     applyTenantScope(qb, 'appointment', tenant, {
       mode: 'strict',
-      locationMode: 'strict',
+      locationMode: 'ignore',
     });
 
     const appointment = await qb.getOne();

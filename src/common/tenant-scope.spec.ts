@@ -66,6 +66,22 @@ describe('tenant-scope', () => {
     );
   });
 
+  it('ignore location mode keeps the org scope but drops the location filter', () => {
+    const builder = qb();
+    applyTenantScope(builder, 'o', tenant({ locationId: 'loc-a' }), {
+      mode: 'strict',
+      locationMode: 'ignore',
+    });
+    expect(builder.andWhere).toHaveBeenCalledWith(
+      'o.organization_id = :tenantOrganizationId',
+      { tenantOrganizationId: 'org-a' },
+    );
+    expect(builder.andWhere).not.toHaveBeenCalledWith(
+      expect.stringContaining('location_id'),
+      expect.anything(),
+    );
+  });
+
   it('strict location mode excludes rows with no location', () => {
     const builder = qb();
     applyTenantScope(builder, 'o', tenant({ locationId: 'loc-a' }), {

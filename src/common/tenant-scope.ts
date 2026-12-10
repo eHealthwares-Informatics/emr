@@ -2,7 +2,8 @@ import { ForbiddenException } from '@nestjs/common';
 import { normalizeTenantId, TenantContext } from './tenant-context';
 
 export type TenantScopeMode = 'shared-read' | 'strict';
-export type TenantLocationScopeMode = 'shared-read' | 'strict';
+/** `ignore` is for direct-by-id reads where the organisation still applies. */
+export type TenantLocationScopeMode = 'shared-read' | 'strict' | 'ignore';
 
 type TenantRow = {
   organizationId?: string | null;
@@ -70,7 +71,7 @@ function applyLocationScope(
   tenant: TenantContext,
   mode: TenantLocationScopeMode,
 ): void {
-  if (!tenant.locationId) return;
+  if (!tenant.locationId || mode === 'ignore') return;
 
   if (mode === 'strict') {
     qb.andWhere(`${alias}.location_id = :tenantLocationId`, {
