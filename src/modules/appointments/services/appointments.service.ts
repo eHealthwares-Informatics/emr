@@ -143,6 +143,34 @@ export class AppointmentsService {
     return { data, total };
   }
 
+  /**
+   * The caller's appointment linked to a conversation.
+   *
+   * The consultation room IS the conversation id, so the patient client can
+   * resolve the appointment (APT code, clinician, slot) from the thread it is
+   * already in — no extra id to carry. Scoped by patient and tenant, so one
+   * patient can never read another's appointment.
+   */
+  async findByConversation(
+    conversationId: string,
+    patientId: string,
+    tenant: TenantContext,
+  ) {
+    if (!conversationId) return null;
+    const qb = this.repo
+      .createQueryBuilder('appointment')
+      .where('appointment.deleted_at IS NULL')
+      .andWhere('appointment.conversation_id = :conversationId', {
+        conversationId,
+      })
+      .andWhere('appointment.patient_id = :patientId', { patientId });
+    applyTenantScope(qb, 'appointment', tenant, {
+      mode: 'strict',
+      locationMode: 'strict',
+    });
+    return (await qb.getOne()) ?? null;
+  }
+
   async get(id: string, tenant: TenantContext) {
     return this.findOneScoped(id, tenant);
   }

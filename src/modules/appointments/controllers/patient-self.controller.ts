@@ -106,6 +106,24 @@ export class PatientSelfController {
     );
   }
 
+  @Get('appointments/by-conversation/:conversationId')
+  @ApiOperation({
+    summary: "The caller's appointment linked to a conversation",
+  })
+  async byConversation(
+    @Param('conversationId') conversationId: string,
+    @CurrentUser() user: RequestUser,
+    @Headers('x-patient-phone') phone?: string,
+    @Headers('x-participant-id') participantId?: string,
+  ) {
+    const patient = await this.resolve(user, phone, participantId);
+    return this.appointments.findByConversation(
+      conversationId,
+      patient.patientId,
+      tenantFromUser(user),
+    );
+  }
+
   @Post('appointments')
   @ApiOperation({ summary: 'Book a consultation for the caller' })
   async book(
