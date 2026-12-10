@@ -266,18 +266,37 @@ export class ActivityService {
     return created;
   }
 
-  /** Existing patients in the caller's organisation (anchor excluded). */
+  /**
+   * Existing patients in the caller's organisation (anchor excluded).
+   *
+   * `ACTIVITY_DEMO_MRNS` (comma-separated) pins the rotation to a specific
+   * demo cohort; otherwise every real patient is eligible.
+   */
   private async realPatients(): Promise<any[]> {
     try {
       const response = await this.http.get(`${this.emrBase}/patients?limit=200`);
-      const rows: any[] = response?.data ?? [];
-      return rows.filter(
-        (row) => row?.patientId && row.patientId !== this.demoMrn,
+      const rows: any[] = (response?.data ?? []).filter(
+        (row: any) => row?.patientId && row.patientId !== this.demoMrn,
       );
+      const configured = this.demoMrns;
+      if (configured.length === 0) return rows;
+
+      const byId = new Map(rows.map((row: any) => [row.patientId, row]));
+      return configured
+        .map((mrn) => byId.get(mrn))
+        .filter((row): row is any => Boolean(row));
     } catch (error) {
       this.logger.warn(`patient list unavailable: ${String(error)}`);
       return [];
     }
+  }
+
+  /** MRNs that should receive the daily demo appointments, in rotation order. */
+  private get demoMrns(): string[] {
+    return (this.config.get<string>('ACTIVITY_DEMO_MRNS') ?? '')
+      .split(',')
+      .map((value) => value.trim())
+      .filter(Boolean);
   }
 
   /** A real clinical site for demo rows (env override, else the first one). */
