@@ -75,7 +75,7 @@ export class AppointmentsService {
 
     if (query.search) {
       qb.andWhere(
-        '(appointment.patient_name ILIKE :search OR appointment.patient_id ILIKE :search OR appointment.appointment_number ILIKE :search)',
+        '(appointment.patient_name ILIKE :search OR appointment.patient_id ILIKE :search OR appointment.appointment_number ILIKE :search OR appointment.conversation_id ILIKE :search)',
         { search: `%${query.search}%` },
       );
     }
