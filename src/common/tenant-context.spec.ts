@@ -84,13 +84,22 @@ describe('tenant-context', () => {
       expect(user.organizationScope).toBe('global');
     });
 
-    it('ignores header overrides for non super admins', () => {
+    it('honours a picked location for non super admins but not the org', () => {
       const user = resolveTenantClaims(
         { sub: 'u2', organizationId: 'org-a', locationId: 'loc-a', roles: ['doctor'] },
         { 'x-organization-id': 'org-b', 'x-location-id': 'loc-b' },
       );
 
       expect(user.organizationId).toBe('org-a');
+      expect(user.locationId).toBe('loc-b');
+    });
+
+    it('does not let a non super admin widen the location scope', () => {
+      const user = resolveTenantClaims(
+        { sub: 'u2', organizationId: 'org-a', locationId: 'loc-a', roles: ['doctor'] },
+        { 'x-location-id': 'all' },
+      );
+
       expect(user.locationId).toBe('loc-a');
     });
   });
