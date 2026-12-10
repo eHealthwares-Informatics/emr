@@ -57,7 +57,7 @@ export class ActivityService {
       ]);
 
       result.patientId = patient.patientId;
-      result.appointments = await this.ensureAppointments(patient, patientName, today);
+      result.appointments = await this.ensureAppointments(today);
       const { visit, encounter } = await this.ensureVisitAndEncounter(
         patient,
         patientName,
@@ -206,30 +206,55 @@ export class ActivityService {
 
   // ── Generators ────────────────────────────────────────────────
 
-  private async ensureAppointments(
-    patient: any,
-    patientName: string,
-    today: string,
-  ): Promise<number> {
+  /**
+   * Create today's demo appointments for real patients.
+   *
+   * The anchor patient is only a fallback: filling the whole list with
+   * `DEMO-PATIENT` made the appointments board look fake. Real patients are
+   * rotated deterministically by day, and only rows tagged with the demo reason
+   * count towards the daily target so repeat runs stay idempotent.
+   */
+  private async ensureAppointments(today: string): Promise<number> {
     const response = await this.http.get(
-      `${this.emrBase}/appointments?patientId=${encodeURIComponent(
-        patient.patientId,
-      )}&date=${today}&limit=100`,
+      `${this.emrBase}/appointments?date=${today}&limit=200`,
     );
-    const existing = (response?.data ?? []).length;
+    const todays: any[] = response?.data ?? [];
+    const demoReason = 'Routine follow-up (demo activity)';
+    const demoToday = todays.filter((row) => row?.reason === demoReason);
+    const needed = this.target - demoToday.length;
+    if (needed <= 0) return 0;
+
+    const booked = new Set(todays.map((row) => row?.patientId));
+    const pool = await this.realPatients();
     const locationId = await this.resolveDemoLocation();
     const slots = ['09:00', '10:00', '11:00', '14:00', '15:00'];
+
+    const dayIndex = Math.floor(Date.parse(`${today}T00:00:00Z`) / 86_400_000);
+    const rotated =
+      pool.length > 0
+        ? pool.map((_, index) => pool[(dayIndex + index) % pool.length])
+        : [];
+    const selected = rotated
+      .filter((row) => row?.patientId && !booked.has(row.patientId))
+      .slice(0, needed);
+
+    // No real patients yet: keep the anchor so the demo still has appointments.
+    if (selected.length === 0) {
+      const anchor = await this.ensurePatient();
+      selected.push(anchor);
+    }
+
     let created = 0;
-    for (let index = existing; index < this.target; index += 1) {
+    for (const [index, patient] of selected.entries()) {
       await this.http.post(`${this.emrBase}/appointments`, {
         patientId: patient.patientId,
-        patientName,
+        patientName: displayName(patient),
         appointmentType: 'CONSULTATION',
         modality: index % 2 === 0 ? 'IN_PERSON' : 'VIDEO',
         date: today,
         startTime: slots[index % slots.length],
         priority: 'ROUTINE',
-        reason: 'Routine follow-up (demo activity)',
+        reason: demoReason,
         // The service account has no location of its own. Without an explicit
         // site the row gets `location_id = NULL` and disappears from every
         // location-scoped appointment list.
@@ -239,6 +264,20 @@ export class ActivityService {
       created += 1;
     }
     return created;
+  }
+
+  /** Existing patients in the caller's organisation (anchor excluded). */
+  private async realPatients(): Promise<any[]> {
+    try {
+      const response = await this.http.get(`${this.emrBase}/patients?limit=200`);
+      const rows: any[] = response?.data ?? [];
+      return rows.filter(
+        (row) => row?.patientId && row.patientId !== this.demoMrn,
+      );
+    } catch (error) {
+      this.logger.warn(`patient list unavailable: ${String(error)}`);
+      return [];
+    }
   }
 
   /** A real clinical site for demo rows (env override, else the first one). */
