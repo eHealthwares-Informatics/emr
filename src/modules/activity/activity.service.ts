@@ -28,6 +28,7 @@ export type ActivityRunResult = {
 export class ActivityService {
   private readonly logger = new Logger(ActivityService.name);
   private readonly http: ActivityHttp;
+  private demoLocationId: string | null | undefined;
 
   constructor(private readonly config: ConfigService) {
     this.http = new ActivityHttp({
@@ -216,6 +217,7 @@ export class ActivityService {
       )}&date=${today}&limit=100`,
     );
     const existing = (response?.data ?? []).length;
+    const locationId = await this.resolveDemoLocation();
     const slots = ['09:00', '10:00', '11:00', '14:00', '15:00'];
     let created = 0;
     for (let index = existing; index < this.target; index += 1) {
@@ -228,10 +230,38 @@ export class ActivityService {
         startTime: slots[index % slots.length],
         priority: 'ROUTINE',
         reason: 'Routine follow-up (demo activity)',
+        // The service account has no location of its own. Without an explicit
+        // site the row gets `location_id = NULL` and disappears from every
+        // location-scoped appointment list.
+        locationId: locationId ?? undefined,
+        scheduleLocation: locationId ?? undefined,
       });
       created += 1;
     }
     return created;
+  }
+
+  /** A real clinical site for demo rows (env override, else the first one). */
+  private async resolveDemoLocation(): Promise<string | null> {
+    if (this.demoLocationId !== undefined) return this.demoLocationId;
+
+    const configured =
+      this.config.get<string>('ACTIVITY_LOCATION_ID') ?? null;
+    if (configured) {
+      this.demoLocationId = configured;
+      return configured;
+    }
+
+    try {
+      const response = await this.http.get(`${this.emrBase}/locations?limit=20`);
+      const rows: any[] = response?.data ?? [];
+      this.demoLocationId =
+        rows.find((row) => row?.isActive !== false)?.id ?? rows[0]?.id ?? null;
+    } catch (error) {
+      this.logger.warn(`demo location lookup failed: ${String(error)}`);
+      this.demoLocationId = null;
+    }
+    return this.demoLocationId ?? null;
   }
 
   private async ensureVisitAndEncounter(
