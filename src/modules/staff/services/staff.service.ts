@@ -5,6 +5,7 @@ import { StaffOrmEntity } from '../entities/staff.orm-entity';
 import { CreateStaffDto, UpdateStaffDto } from '../dto/staff.dto';
 import { IdentityRegistryClient } from '../../patients/services/identity-registry.client';
 import type { StaffRoleType } from '../../../shared/domain/enums';
+import type { RequestUser } from '../../../common/decorators/current-user.decorator';
 import { TenantContext } from '../../../common/tenant-context';
 import { ListQueryDto } from '../../../shared/dto/list-query.dto';
 import { applySort, dslFilterValue } from '../../../database/list';
@@ -222,6 +223,69 @@ export class StaffService {
       }
     }
     return out;
+  }
+
+  /** The staff row linked to the signed-in identity user (or null). */
+  async findMe(user: RequestUser, tenant: TenantContext) {
+    const orgId = tenant.organizationId ?? user.organizationId ?? null;
+    const qb = this.repo
+      .createQueryBuilder('staff')
+      .where('staff.user_id = :userId', { userId: user.sub })
+      .andWhere('staff.deleted_at IS NULL');
+    if (orgId) {
+      qb.andWhere(
+        '(staff.organization_id = :orgId OR staff.organization_id IS NULL)',
+        { orgId },
+      );
+    }
+    return qb.getOne();
+  }
+
+  /**
+   * Upsert the clinician profile for the signed-in user. Used by onboarding
+   * (after provisioning + sign-in) and by Settings → Clinician.
+   */
+  async upsertMe(
+    user: RequestUser,
+    dto: UpdateStaffDto,
+    tenant: TenantContext,
+  ) {
+    const existing = await this.findMe(user, tenant);
+    const defined = Object.fromEntries(
+      Object.entries(dto).filter(([, value]) => value !== undefined),
+    );
+    if (existing) {
+      Object.assign(existing, defined);
+      return this.repo.save(existing);
+    }
+
+    const roleByProfession: Record<string, StaffRoleType> = {
+      Doctor: 'Doctor',
+      Nurse: 'Nurse',
+      Pharmacist: 'Specialist',
+      'Laboratory Technician': 'Technician',
+      Dietician: 'Therapist',
+    };
+    const username = user.username ?? 'clinician';
+    const firstName =
+      dto.firstName?.trim() || username.split('@')[0] || 'Clinician';
+    const lastName = dto.lastName?.trim() || '';
+    const mappedRole = dto.clinicalProfession
+      ? roleByProfession[dto.clinicalProfession]
+      : undefined;
+    const roleType = dto.roleType ?? mappedRole ?? 'Doctor';
+    const entity = this.repo.create({
+      ...defined,
+      firstName,
+      lastName,
+      roleType,
+      staffNumber: generateNumber('STF'),
+      userId: user.sub,
+      isActive: dto.isActive ?? true,
+      organizationId: tenant.organizationId ?? user.organizationId ?? null,
+      locationId: tenant.locationId,
+    });
+    return this.repo.save(entity);
   }
 
   async update(id: string, dto: UpdateStaffDto, tenant: TenantContext) {

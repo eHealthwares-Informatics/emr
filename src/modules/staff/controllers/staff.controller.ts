@@ -6,6 +6,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Query,
 } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
@@ -41,6 +42,23 @@ export class StaffController {
       data: result.data,
       meta: { page: query.page, limit: query.limit, total: result.total },
     };
+  }
+
+  @Get('me')
+  @ApiOperation({ summary: 'Get the staff/clinician profile for the current user' })
+  getMe(@CurrentUser() user: RequestUser) {
+    return this.service.findMe(user, tenantFromUser(user));
+  }
+
+  @Put('me')
+  @ApiOperation({
+    summary: 'Create or update the staff/clinician profile for the current user',
+  })
+  upsertMe(
+    @Body() dto: UpdateStaffDto,
+    @CurrentUser() user: RequestUser,
+  ) {
+    return this.service.upsertMe(user, dto, tenantFromUser(user));
   }
 
   @Get('specialists')

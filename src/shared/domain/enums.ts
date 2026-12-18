@@ -143,6 +143,40 @@ export const STAFF_CATEGORIES = [
 ] as const;
 export type StaffCategory = (typeof STAFF_CATEGORIES)[number];
 
+/** Clinical professions a clinician staff profile can declare. */
+export const CLINICAL_PROFESSIONS = [
+  'Doctor',
+  'Nurse',
+  'Pharmacist',
+  'Laboratory Technician',
+  'Dietician',
+  'Other',
+] as const;
+export type ClinicalProfession = (typeof CLINICAL_PROFESSIONS)[number];
+
+export const PAYMENT_FREQUENCIES = ['Hourly', 'Monthly', 'Per Encounter'] as const;
+export type PaymentFrequency = (typeof PAYMENT_FREQUENCIES)[number];
+
+export const CLINICIAN_ENGAGEMENTS = [
+  'Video Calls',
+  'Audio Calls',
+  'Reviews',
+  'Specialist consultation',
+  'AI Medical Inquiry Evaluations',
+  'Physical Patient Visits',
+] as const;
+export type ClinicianEngagement = (typeof CLINICIAN_ENGAGEMENTS)[number];
+
+export const DAYS_OF_WEEK = [
+  'Sunday',
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+] as const;
+
 export const REQUEST_TYPES = [
   'PRESCRIPTION',
   'LAB',

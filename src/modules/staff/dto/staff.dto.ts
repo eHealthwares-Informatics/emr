@@ -1,13 +1,18 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
 import {
+  IsArray,
   IsBoolean,
   IsDateString,
   IsEmail,
   IsEnum,
+  IsInt,
   IsNotEmpty,
   IsObject,
   IsOptional,
   IsString,
+  Max,
+  Min,
 } from 'class-validator';
 import {
   STAFF_CATEGORIES,
@@ -18,7 +23,55 @@ import type {
   StaffRoleType,
 } from '../../../shared/domain/enums';
 
-export class CreateStaffDto {
+/** Optional clinician profile fields shared by staff create/update and /staff/me. */
+export class ClinicianProfileFieldsDto {
+  @ApiPropertyOptional() @IsOptional() @IsString() location?: string;
+  @ApiPropertyOptional({ type: [String] })
+  @IsOptional()
+  @IsArray()
+  countriesWorkedAt?: string[];
+  @ApiPropertyOptional() @IsOptional() @IsString() countryOfOrigin?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() countryOfResidence?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() clinicalProfession?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() speciality?: string;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1900)
+  @Max(2100)
+  yearFromQualification?: number;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1900)
+  @Max(2100)
+  yearFromActiveExperience?: number;
+  @ApiPropertyOptional({ type: [Object] })
+  @IsOptional()
+  @IsArray()
+  certifications?: Array<Record<string, unknown>>;
+  @ApiPropertyOptional() @IsOptional() @IsBoolean() hasCalendar?: boolean;
+  @ApiPropertyOptional({ type: [Object] })
+  @IsOptional()
+  @IsArray()
+  weeklySchedule?: Array<{ days: number[]; from: string; to: string }>;
+  @ApiPropertyOptional({ type: [Object] })
+  @IsOptional()
+  @IsArray()
+  scheduleExceptions?: Array<Record<string, unknown>>;
+  @ApiPropertyOptional() @IsOptional() @IsString() paymentFrequency?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() bankCountry?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() bankName?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() bankAccountNumber?: string;
+  @ApiPropertyOptional({ type: [String] })
+  @IsOptional()
+  @IsArray()
+  engagements?: string[];
+}
+
+export class CreateStaffDto extends ClinicianProfileFieldsDto {
   @ApiPropertyOptional({ description: 'Auto-generated as STF-xxx if omitted' })
   @IsOptional()
   @IsString()
@@ -103,7 +156,7 @@ export class CreateStaffDto {
   otherDetails?: Record<string, unknown>;
 }
 
-export class UpdateStaffDto {
+export class UpdateStaffDto extends ClinicianProfileFieldsDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
