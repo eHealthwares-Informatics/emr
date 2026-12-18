@@ -73,6 +73,79 @@ export class StaffOrmEntity extends EmrBaseEntity {
   @Column({ name: 'is_active', type: 'boolean', default: true })
   isActive!: boolean;
 
+  // ── Clinician profile (optional fields collected during onboarding or in
+  // Settings → Clinician; stored on the staff record itself). ──────────────
+
+  @Column({ type: 'text', nullable: true })
+  location!: string | null;
+
+  @Column({ name: 'countries_worked_at', type: 'simple-json', nullable: true })
+  countriesWorkedAt!: string[] | null;
+
+  @Column({ name: 'country_of_origin', type: 'text', nullable: true })
+  countryOfOrigin!: string | null;
+
+  @Column({ name: 'country_of_residence', type: 'text', nullable: true })
+  countryOfResidence!: string | null;
+
+  @Column({ name: 'clinical_profession', type: 'text', nullable: true })
+  clinicalProfession!: string | null;
+
+  @Column({ type: 'text', nullable: true })
+  speciality!: string | null;
+
+  @Column({ name: 'year_from_qualification', type: 'int', nullable: true })
+  yearFromQualification!: number | null;
+
+  @Column({ name: 'year_from_active_experience', type: 'int', nullable: true })
+  yearFromActiveExperience!: number | null;
+
+  @Column({ type: 'simple-json', nullable: true })
+  certifications!: Array<{
+    name?: string;
+    otherName?: string;
+    type?: string;
+    fileName?: string;
+    fileUrl?: string;
+  }> | null;
+
+  /** Whether weekly availability should be rendered on the clinician calendar. */
+  @Column({ name: 'has_calendar', type: 'boolean', default: false })
+  hasCalendar!: boolean;
+
+  /** Weekly recurring schedule blocks: one row per days-of-week + from/to time. */
+  @Column({ name: 'weekly_schedule', type: 'simple-json', nullable: true })
+  weeklySchedule!: Array<{
+    days: number[];
+    from: string;
+    to: string;
+  }> | null;
+
+  /** Date-specific schedule exceptions (unavailable/override windows). */
+  @Column({ name: 'schedule_exceptions', type: 'simple-json', nullable: true })
+  scheduleExceptions!: Array<{
+    date: string;
+    from?: string;
+    to?: string;
+    note?: string;
+  }> | null;
+
+  @Column({ name: 'payment_frequency', type: 'text', nullable: true })
+  paymentFrequency!: string | null;
+
+  @Column({ name: 'bank_country', type: 'text', nullable: true })
+  bankCountry!: string | null;
+
+  @Column({ name: 'bank_name', type: 'text', nullable: true })
+  bankName!: string | null;
+
+  @Column({ name: 'bank_account_number', type: 'text', nullable: true })
+  bankAccountNumber!: string | null;
+
+  /** Preferred engagement modes (Video Calls, Reviews, …). */
+  @Column({ type: 'simple-json', nullable: true })
+  engagements!: string[] | null;
+
   @Column({ name: 'other_details', type: 'simple-json', nullable: true })
   otherDetails!: Record<string, unknown> | null;
 }
