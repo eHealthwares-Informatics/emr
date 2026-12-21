@@ -77,7 +77,9 @@ describe('validateFormSchema', () => {
       ],
     };
     const errors = validateFormSchema(schema);
-    expect(errors).toContain('Field consent of type html requires html content');
+    expect(errors).toContain(
+      'Field consent of type html requires html content',
+    );
     expect(errors).toContain(
       'Field hidden of type hidden requires a value template',
     );
@@ -99,7 +101,9 @@ describe('validateFormSchema', () => {
 
   it('validates practitioner selections', () => {
     const schema: FormSchema = {
-      fields: [{ key: 'practitioner', label: 'Practitioner', type: 'practitioner' }],
+      fields: [
+        { key: 'practitioner', label: 'Practitioner', type: 'practitioner' },
+      ],
     };
     expect(
       validateFormData(schema, {
@@ -111,6 +115,28 @@ describe('validateFormSchema', () => {
     );
   });
 
+  it('accepts and validates the camera vitals control', () => {
+    const schema: FormSchema = {
+      fields: [
+        {
+          key: 'heartRate',
+          label: 'Heart Rate (bpm)',
+          type: 'vitals-camera',
+          required: true,
+          vitals: { durationSeconds: 15 },
+        },
+      ],
+    };
+    expect(validateFormSchema(schema)).toEqual([]);
+    expect(validateFormData(schema, {})).toContain(
+      'Heart Rate (bpm) is required',
+    );
+    expect(validateFormData(schema, { heartRate: 'fast' })).toContain(
+      'Heart Rate (bpm) must be a number',
+    );
+    expect(validateFormData(schema, { heartRate: 72 })).toEqual([]);
+  });
+
   it('validates department selections', () => {
     const schema: FormSchema = {
       fields: [{ key: 'department', label: 'Department', type: 'department' }],
@@ -120,9 +146,9 @@ describe('validateFormSchema', () => {
         department: { id: 'dept-1', code: 'OPD', name: 'Outpatients' },
       }),
     ).toEqual([]);
-    expect(validateFormData(schema, { department: { name: 'Outpatients' } })).toContain(
-      'Department must be a selected department',
-    );
+    expect(
+      validateFormData(schema, { department: { name: 'Outpatients' } }),
+    ).toContain('Department must be a selected department');
   });
 
   it('requires options for select/radio/checkbox-group and columns for table', () => {

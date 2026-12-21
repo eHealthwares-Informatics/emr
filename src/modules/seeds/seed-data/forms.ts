@@ -60,6 +60,45 @@ export const vitalsSchema: FormSchema = {
 };
 
 /**
+ * Vitals form with the contactless camera heart-rate control. The `heartRate`
+ * field still submits a plain number (Confirmed/edited manually or measured
+ * from the camera via heartbeat-js rPPG).
+ */
+export const cameraVitalsSchema: FormSchema = {
+  fields: [
+    { key: 'temperature', label: 'Temperature (°C)', type: 'number' },
+    {
+      key: 'heartRate',
+      label: 'Heart Rate (bpm)',
+      type: 'vitals-camera',
+      required: true,
+      vitals: { durationSeconds: 15 },
+    },
+    {
+      key: 'respiratoryRate',
+      label: 'Respiratory Rate (/min)',
+      type: 'number',
+    },
+    {
+      key: 'bloodPressureSystolic',
+      label: 'Blood Pressure Systolic (mmHg)',
+      type: 'number',
+    },
+    {
+      key: 'bloodPressureDiastolic',
+      label: 'Blood Pressure Diastolic (mmHg)',
+      type: 'number',
+    },
+    { key: 'oxygenSaturation', label: 'Oxygen Saturation (%)', type: 'number' },
+    { key: 'weight', label: 'Weight (kg)', type: 'number' },
+    { key: 'height', label: 'Height (cm)', type: 'number' },
+    { key: 'bloodGlucose', label: 'Blood Glucose (mg/dL)', type: 'number' },
+    { key: 'painScore', label: 'Pain Score (0-10)', type: 'number' },
+    { key: 'notes', label: 'Notes', type: 'textarea' },
+  ],
+};
+
+/**
  * Request forms mirror the item editor they replace: one table whose columns
  * are the same controls a clinician filled inline — the catalogue picker plus
  * name/code/quantity/dose/frequency/route/instructions.
@@ -141,6 +180,18 @@ export const starterFormDefinitions: Array<Partial<FormDefinitionOrmEntity>> = [
     isActive: true,
   },
   {
+    code: 'CAMERA_VITALS',
+    name: 'Camera Vitals',
+    description:
+      'Vital signs recording with contactless camera heart-rate capture (rPPG)',
+    version: 1,
+    category: 'VITALS',
+    schemaJson: cameraVitalsSchema,
+    isPublished: true,
+    publishedVersion: 1,
+    isActive: true,
+  },
+  {
     code: 'REQUEST_PRESCRIPTION',
     name: 'Prescription Request',
     description: 'Medication lines for a prescription request',
@@ -201,11 +252,13 @@ export const starterFormAccess: Array<{
   { roleCode: 'admin', formCode: null, isAllowed: true },
   { roleCode: 'emr_clinician', formCode: 'CLINICAL_NOTE' },
   { roleCode: 'emr_clinician', formCode: 'VITALS' },
+  { roleCode: 'emr_clinician', formCode: 'CAMERA_VITALS' },
   { roleCode: 'emr_clinician', formCode: 'REQUEST_PRESCRIPTION' },
   { roleCode: 'emr_clinician', formCode: 'REQUEST_LAB' },
   { roleCode: 'emr_clinician', formCode: 'REQUEST_RADIOLOGY' },
   { roleCode: 'emr_clinician', formCode: 'REQUEST_OTHER_TEST' },
   { roleCode: 'auditor', formCode: 'VITALS' },
+  { roleCode: 'auditor', formCode: 'CAMERA_VITALS' },
 ];
 
 export function toFormAccessEntity(

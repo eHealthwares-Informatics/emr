@@ -31,6 +31,7 @@ const FIELD_TYPES = [
   'practitioner',
   'department',
   'annotate',
+  'vitals-camera',
 ];
 
 const ANNOTATE_TARGETS = ['body', 'dermatome', 'organ'];
@@ -178,6 +179,7 @@ export function validateFormData(
 
     switch (field.type) {
       case 'number':
+      case 'vitals-camera':
         if (typeof value !== 'number' || Number.isNaN(value)) {
           errors.push(`${field.label || field.key} must be a number`);
         }
@@ -219,9 +221,7 @@ export function validateFormData(
           Array.isArray(value) ||
           !(value as Record<string, unknown>).patientId
         ) {
-          errors.push(
-            `${field.label || field.key} must be a selected patient`,
-          );
+          errors.push(`${field.label || field.key} must be a selected patient`);
         }
         break;
       case 'dicom-test':
@@ -302,9 +302,7 @@ export function validateFormData(
           Array.isArray(value) ||
           !(value as Record<string, unknown>).id
         ) {
-          errors.push(
-            `${field.label || field.key} must be a catalogue item`,
-          );
+          errors.push(`${field.label || field.key} must be a catalogue item`);
         }
         break;
       case 'annotate': {
@@ -323,9 +321,7 @@ export function validateFormData(
             `${field.label || field.key} must be a list of selections`,
           );
         } else if (field.annotate?.multiple === false && value.length > 1) {
-          errors.push(
-            `${field.label || field.key} allows a single selection`,
-          );
+          errors.push(`${field.label || field.key} allows a single selection`);
         }
         break;
       }

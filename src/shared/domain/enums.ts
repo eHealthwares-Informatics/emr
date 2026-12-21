@@ -103,6 +103,7 @@ export const FORM_FIELD_TYPES = [
   'practitioner',
   'department',
   'annotate',
+  'vitals-camera',
 ] as const;
 export type FormFieldType = (typeof FORM_FIELD_TYPES)[number];
 
