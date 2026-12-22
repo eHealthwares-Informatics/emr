@@ -125,7 +125,11 @@ describe('validateFormSchema', () => {
           required: true,
           vitals: {
             durationSeconds: 25,
-            targets: { respiratoryRate: 'respiratoryRate', hrv: 'hrv' },
+            targets: {
+              respiratoryRate: 'respiratoryRate',
+              hrv: 'hrv',
+              waveform: 'rppgWaveform',
+            },
           },
         },
         {
@@ -134,6 +138,7 @@ describe('validateFormSchema', () => {
           type: 'number',
         },
         { key: 'hrv', label: 'HRV (RMSSD ms)', type: 'number' },
+        { key: 'rppgWaveform', label: 'rPPG waveform', type: 'rppg-waveform' },
       ],
     };
     expect(validateFormSchema(schema)).toEqual([]);
@@ -144,6 +149,32 @@ describe('validateFormSchema', () => {
       'Heart Rate (bpm) must be a number',
     );
     expect(validateFormData(schema, { heartRate: 72 })).toEqual([]);
+  });
+
+  it('validates rPPG waveform payloads', () => {
+    const schema: FormSchema = {
+      fields: [
+        { key: 'rppgWaveform', label: 'rPPG waveform', type: 'rppg-waveform' },
+      ],
+    };
+    expect(
+      validateFormData(schema, {
+        rppgWaveform: {
+          version: 1,
+          source: 'rppg-green-filtered',
+          sampleRateHz: 30,
+          durationMs: 6000,
+          capturedAt: new Date().toISOString(),
+          samples: [0.1, -0.2, 0.3],
+          rawGreen: [120, 121, 120.5],
+        },
+      }),
+    ).toEqual([]);
+    expect(
+      validateFormData(schema, {
+        rppgWaveform: { samples: ['x'], sampleRateHz: 30, durationMs: 1 },
+      }),
+    ).toContain('rPPG waveform must be valid rPPG waveform data');
   });
 
   it('validates department selections', () => {

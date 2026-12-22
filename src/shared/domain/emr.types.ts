@@ -126,6 +126,7 @@ export type VitalsCameraConfig = {
   targets?: {
     respiratoryRate?: string;
     hrv?: string;
+    waveform?: string;
   };
 };
 

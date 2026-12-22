@@ -32,6 +32,7 @@ const FIELD_TYPES = [
   'department',
   'annotate',
   'vitals-camera',
+  'rppg-waveform',
 ];
 
 const ANNOTATE_TARGETS = ['body', 'dermatome', 'organ'];
@@ -305,6 +306,41 @@ export function validateFormData(
           errors.push(`${field.label || field.key} must be a catalogue item`);
         }
         break;
+      case 'rppg-waveform': {
+        const waveform =
+          typeof value === 'object' && !Array.isArray(value)
+            ? (value as Record<string, unknown>)
+            : null;
+        const samples = waveform?.samples;
+        const rawGreen = waveform?.rawGreen;
+        const validSamples =
+          Array.isArray(samples) &&
+          samples.length > 0 &&
+          samples.every(
+            (sample) => typeof sample === 'number' && Number.isFinite(sample),
+          );
+        const validRaw =
+          rawGreen === undefined ||
+          (Array.isArray(rawGreen) &&
+            rawGreen.every(
+              (sample) => typeof sample === 'number' && Number.isFinite(sample),
+            ));
+        if (
+          !waveform ||
+          !validSamples ||
+          !validRaw ||
+          typeof waveform.sampleRateHz !== 'number' ||
+          !Number.isFinite(waveform.sampleRateHz) ||
+          waveform.sampleRateHz <= 0 ||
+          typeof waveform.durationMs !== 'number' ||
+          !Number.isFinite(waveform.durationMs)
+        ) {
+          errors.push(
+            `${field.label || field.key} must be valid rPPG waveform data`,
+          );
+        }
+        break;
+      }
       case 'annotate': {
         const target = field.annotate?.target ?? 'body';
         if (target === 'dermatome') {

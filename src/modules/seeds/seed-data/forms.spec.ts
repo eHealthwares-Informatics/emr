@@ -18,12 +18,22 @@ describe('starter form definitions', () => {
       required: true,
       vitals: {
         durationSeconds: 25,
-        targets: { respiratoryRate: 'respiratoryRate', hrv: 'hrv' },
+        targets: {
+          respiratoryRate: 'respiratoryRate',
+          hrv: 'hrv',
+          waveform: 'rppgWaveform',
+        },
       },
     });
     expect(form?.schemaJson?.fields.some((field) => field.key === 'hrv')).toBe(
       true,
     );
+    expect(
+      form?.schemaJson?.fields.some(
+        (field) =>
+          field.key === 'rppgWaveform' && field.type === 'rppg-waveform',
+      ),
+    ).toBe(true);
     expect(validateFormSchema(form?.schemaJson as never)).toEqual([]);
   });
 

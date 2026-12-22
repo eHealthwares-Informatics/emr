@@ -91,6 +91,29 @@ function renderAnnotateValue(value: unknown, target: string): string {
   return escapeHtml(humanizeId(String(value)));
 }
 
+/** Keep PDFs compact — the full waveform stays in submission dataJson. */
+function renderWaveformValue(value: unknown): string {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return '—';
+  }
+  const waveform = value as {
+    samples?: unknown;
+    sampleRateHz?: unknown;
+    durationMs?: unknown;
+  };
+  if (!Array.isArray(waveform.samples) || waveform.samples.length === 0) {
+    return '—';
+  }
+  const parts = [`${waveform.samples.length} samples`];
+  if (typeof waveform.durationMs === 'number' && waveform.durationMs > 0) {
+    parts.push(`${(waveform.durationMs / 1000).toFixed(1)} s`);
+  }
+  if (typeof waveform.sampleRateHz === 'number' && waveform.sampleRateHz > 0) {
+    parts.push(`${waveform.sampleRateHz.toFixed(0)} Hz`);
+  }
+  return `${escapeHtml(parts.join(' · '))} (stored in submission data)`;
+}
+
 /**
  * HTML template for a submission PDF. Kept to the tag/CSS subset supported by
  * html-to-pdfmake: headings, paragraphs, spans, and tables with inline styles.
@@ -148,7 +171,9 @@ export function submissionPdfHtml(
       const rendered =
         meta?.type === 'annotate'
           ? renderAnnotateValue(value, meta.annotate?.target ?? 'body')
-          : renderValue(value);
+          : meta?.type === 'rppg-waveform'
+            ? renderWaveformValue(value)
+            : renderValue(value);
       return `<tr>
         <td style="width: 30%; font-size: 9; color: #666666; font-weight: bold; padding: 4 8 4 0;">${escapeHtml(label)}</td>
         <td style="font-size: 10; padding: 4 0;">${rendered}</td>

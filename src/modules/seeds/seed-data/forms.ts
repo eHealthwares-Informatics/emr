@@ -77,6 +77,7 @@ export const cameraVitalsSchema: FormSchema = {
         targets: {
           respiratoryRate: 'respiratoryRate',
           hrv: 'hrv',
+          waveform: 'rppgWaveform',
         },
       },
     },
@@ -89,6 +90,11 @@ export const cameraVitalsSchema: FormSchema = {
       key: 'hrv',
       label: 'HRV (RMSSD ms)',
       type: 'number',
+    },
+    {
+      key: 'rppgWaveform',
+      label: 'rPPG waveform (raw data)',
+      type: 'rppg-waveform',
     },
     {
       key: 'bloodPressureSystolic',
