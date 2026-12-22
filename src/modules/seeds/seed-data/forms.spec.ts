@@ -16,8 +16,14 @@ describe('starter form definitions', () => {
     expect(heartRate).toMatchObject({
       type: 'vitals-camera',
       required: true,
-      vitals: { durationSeconds: 15 },
+      vitals: {
+        durationSeconds: 25,
+        targets: { respiratoryRate: 'respiratoryRate', hrv: 'hrv' },
+      },
     });
+    expect(form?.schemaJson?.fields.some((field) => field.key === 'hrv')).toBe(
+      true,
+    );
     expect(validateFormSchema(form?.schemaJson as never)).toEqual([]);
   });
 

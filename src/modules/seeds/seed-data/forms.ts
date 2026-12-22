@@ -72,11 +72,22 @@ export const cameraVitalsSchema: FormSchema = {
       label: 'Heart Rate (bpm)',
       type: 'vitals-camera',
       required: true,
-      vitals: { durationSeconds: 15 },
+      vitals: {
+        durationSeconds: 25,
+        targets: {
+          respiratoryRate: 'respiratoryRate',
+          hrv: 'hrv',
+        },
+      },
     },
     {
       key: 'respiratoryRate',
       label: 'Respiratory Rate (/min)',
+      type: 'number',
+    },
+    {
+      key: 'hrv',
+      label: 'HRV (RMSSD ms)',
       type: 'number',
     },
     {

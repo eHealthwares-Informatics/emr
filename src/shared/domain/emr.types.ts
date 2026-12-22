@@ -119,6 +119,14 @@ export type AnnotateTarget = 'body' | 'dermatome' | 'organ';
 export type VitalsCameraConfig = {
   /** How long the camera measurement runs before auto-stopping (6–60s). */
   durationSeconds?: number;
+  /**
+   * Optional sibling field keys that the same camera capture also auto-fills
+   * with estimated measurements.
+   */
+  targets?: {
+    respiratoryRate?: string;
+    hrv?: string;
+  };
 };
 
 /**
