@@ -69,6 +69,11 @@ export class ClinicianProfileFieldsDto {
   @IsArray()
   facilities?: Array<Record<string, unknown>>;
   @ApiPropertyOptional() @IsOptional() @IsString() qualification?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() qualificationInstitution?: string;
+  @ApiPropertyOptional({ type: Object })
+  @IsOptional()
+  @IsObject()
+  cv?: Record<string, unknown>;
   @ApiPropertyOptional() @IsOptional() @IsString() licenceNumber?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() issuingAuthority?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() otherAuthority?: string;
