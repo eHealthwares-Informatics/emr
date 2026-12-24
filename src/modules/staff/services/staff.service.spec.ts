@@ -117,4 +117,103 @@ describe('StaffService', () => {
       expect(repo.softRemove).toHaveBeenCalledWith(staff);
     });
   });
+
+  describe('upsertMe', () => {
+    const user = {
+      sub: 'user-1',
+      organizationId: 'org-1',
+      locationId: 'loc-1',
+      username: 'amaka@example.com',
+      roles: ['website_user'],
+      permissions: [],
+    };
+
+    it('creates a clinician profile with the sign-up payload fields', async () => {
+      repo.qbState.getOne = null;
+      const saved = await service.upsertMe(
+        user,
+        {
+          firstName: 'Amaka',
+          lastName: 'Okafor',
+          email: 'amaka@example.com',
+          phone: '08031234567',
+          qualification: 'MBBS, FMCP',
+          licenceNumber: 'MDCN-123456',
+          issuingAuthority: 'mdcn',
+          countriesOfPractice: ['Nigeria'],
+          countriesOfResidence: ['Nigeria'],
+          countriesOfLicence: ['Nigeria'],
+          countriesWorkedAt: ['Nigeria'],
+          countryOfResidence: 'Nigeria',
+          facilities: [
+            {
+              name: 'Grace Medical Centre',
+              type: 'hospital',
+              country: 'Nigeria',
+              state: 'Lagos',
+              source: 'manual',
+            },
+          ],
+          certifications: [
+            {
+              name: 'MBBS',
+              type: 'mbbs',
+              speciality: 'Cardiology',
+              yearsOfService: '4',
+              yearOfCertification: '2018',
+            },
+          ],
+          offersFreeInitialConsultation: true,
+          billingPlan: 'professional',
+          billingCycle: 'monthly',
+          consultationFee: 5000,
+          timezone: 'Africa/Lagos',
+          slotDuration: '30',
+          urgentConsults: true,
+          payoutMethod: 'bank',
+          accountName: 'Amaka Okafor',
+          bankName: 'GTBank',
+          bankAccountNumber: '0123456789',
+          paymentFrequency: 'weekly',
+          engagements: ['chat', 'video'],
+        },
+        tenant,
+      );
+
+      expect(saved.firstName).toBe('Amaka');
+      expect(saved.lastName).toBe('Okafor');
+      expect(saved.userId).toBe('user-1');
+      expect(saved.roleType).toBe('Doctor');
+      expect(saved.countriesOfLicence).toEqual(['Nigeria']);
+      expect(saved.facilities?.[0]?.name).toBe('Grace Medical Centre');
+      expect(saved.certifications?.[0]?.speciality).toBe('Cardiology');
+      expect(saved.offersFreeInitialConsultation).toBe(true);
+      expect(saved.consultationFee).toBe(5000);
+    });
+
+    it('updates an existing profile with new sign-up fields', async () => {
+      repo.qbState.getOne = {
+        ...staff,
+        userId: 'user-1',
+        offersFreeInitialConsultation: false,
+      };
+      const saved = await service.upsertMe(
+        user,
+        {
+          countriesOfLicence: ['Nigeria', 'United Kingdom'],
+          facilities: [
+            { name: 'Lagos Clinic', type: 'clinic', country: 'Nigeria' },
+          ],
+          offersFreeInitialConsultation: true,
+          speciality: 'Cardiology',
+        },
+        tenant,
+      );
+
+      expect(saved.countriesOfLicence).toEqual(['Nigeria', 'United Kingdom']);
+      expect(saved.facilities).toHaveLength(1);
+      expect(saved.offersFreeInitialConsultation).toBe(true);
+      expect(saved.speciality).toBe('Cardiology');
+    });
+  });
 });

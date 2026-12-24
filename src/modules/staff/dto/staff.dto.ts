@@ -52,6 +52,44 @@ export class ClinicianProfileFieldsDto {
   @IsOptional()
   @IsArray()
   certifications?: Array<Record<string, unknown>>;
+  @ApiPropertyOptional({ type: [String] })
+  @IsOptional()
+  @IsArray()
+  countriesOfPractice?: string[];
+  @ApiPropertyOptional({ type: [String] })
+  @IsOptional()
+  @IsArray()
+  countriesOfResidence?: string[];
+  @ApiPropertyOptional({ type: [String] })
+  @IsOptional()
+  @IsArray()
+  countriesOfLicence?: string[];
+  @ApiPropertyOptional({ type: [Object] })
+  @IsOptional()
+  @IsArray()
+  facilities?: Array<Record<string, unknown>>;
+  @ApiPropertyOptional() @IsOptional() @IsString() qualification?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() licenceNumber?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() issuingAuthority?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() otherAuthority?: string;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  offersFreeInitialConsultation?: boolean;
+  @ApiPropertyOptional() @IsOptional() @IsString() billingPlan?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() billingCycle?: string;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  consultationFee?: number;
+  @ApiPropertyOptional() @IsOptional() @IsString() timezone?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() slotDuration?: string;
+  @ApiPropertyOptional() @IsOptional() @IsBoolean() urgentConsults?: boolean;
+  @ApiPropertyOptional() @IsOptional() @IsString() payoutMethod?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() accountName?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() palmPayPhone?: string;
   @ApiPropertyOptional() @IsOptional() @IsBoolean() hasCalendar?: boolean;
   @ApiPropertyOptional({ type: [Object] })
   @IsOptional()
