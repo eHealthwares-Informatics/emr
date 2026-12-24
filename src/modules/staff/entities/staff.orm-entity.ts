@@ -105,9 +105,88 @@ export class StaffOrmEntity extends EmrBaseEntity {
     name?: string;
     otherName?: string;
     type?: string;
+    speciality?: string;
+    yearsOfService?: string;
+    yearOfCertification?: string;
+    fileSize?: number;
+    fileType?: string;
     fileName?: string;
     fileUrl?: string;
   }> | null;
+
+  @Column({
+    name: 'countries_of_practice',
+    type: 'simple-json',
+    nullable: true,
+  })
+  countriesOfPractice!: string[] | null;
+
+  @Column({
+    name: 'countries_of_residence',
+    type: 'simple-json',
+    nullable: true,
+  })
+  countriesOfResidence!: string[] | null;
+
+  @Column({ name: 'countries_of_licence', type: 'simple-json', nullable: true })
+  countriesOfLicence!: string[] | null;
+
+  @Column({ type: 'simple-json', nullable: true })
+  facilities!: Array<{
+    name?: string;
+    type?: string;
+    country?: string;
+    state?: string;
+    address?: string;
+    source?: string;
+    externalId?: string;
+  }> | null;
+
+  @Column({ type: 'text', nullable: true })
+  qualification!: string | null;
+
+  @Column({ name: 'licence_number', type: 'text', nullable: true })
+  licenceNumber!: string | null;
+
+  @Column({ name: 'issuing_authority', type: 'text', nullable: true })
+  issuingAuthority!: string | null;
+
+  @Column({ name: 'other_authority', type: 'text', nullable: true })
+  otherAuthority!: string | null;
+
+  @Column({
+    name: 'offers_free_initial_consultation',
+    type: 'boolean',
+    default: false,
+  })
+  offersFreeInitialConsultation!: boolean;
+
+  @Column({ name: 'billing_plan', type: 'text', nullable: true })
+  billingPlan!: string | null;
+
+  @Column({ name: 'billing_cycle', type: 'text', nullable: true })
+  billingCycle!: string | null;
+
+  @Column({ name: 'consultation_fee', type: 'int', nullable: true })
+  consultationFee!: number | null;
+
+  @Column({ type: 'text', nullable: true })
+  timezone!: string | null;
+
+  @Column({ name: 'slot_duration', type: 'text', nullable: true })
+  slotDuration!: string | null;
+
+  @Column({ name: 'urgent_consults', type: 'boolean', default: false })
+  urgentConsults!: boolean;
+
+  @Column({ name: 'payout_method', type: 'text', nullable: true })
+  payoutMethod!: string | null;
+
+  @Column({ name: 'account_name', type: 'text', nullable: true })
+  accountName!: string | null;
+
+  @Column({ name: 'palm_pay_phone', type: 'text', nullable: true })
+  palmPayPhone!: string | null;
 
   /** Whether weekly availability should be rendered on the clinician calendar. */
   @Column({ name: 'has_calendar', type: 'boolean', default: false })
