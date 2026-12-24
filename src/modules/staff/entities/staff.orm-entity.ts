@@ -105,6 +105,10 @@ export class StaffOrmEntity extends EmrBaseEntity {
     name?: string;
     otherName?: string;
     type?: string;
+    customType?: string;
+    institution?: string;
+    issuingCountry?: string;
+    issuingCountryCode?: string;
     speciality?: string;
     yearsOfService?: string;
     yearOfCertification?: string;
@@ -144,6 +148,17 @@ export class StaffOrmEntity extends EmrBaseEntity {
 
   @Column({ type: 'text', nullable: true })
   qualification!: string | null;
+
+  @Column({ name: 'qualification_institution', type: 'text', nullable: true })
+  qualificationInstitution!: string | null;
+
+  /** Uploaded curriculum vitae metadata (file stored client-side / storage). */
+  @Column({ type: 'simple-json', nullable: true })
+  cv!: {
+    fileName?: string;
+    fileSize?: number;
+    fileType?: string;
+  } | null;
 
   @Column({ name: 'licence_number', type: 'text', nullable: true })
   licenceNumber!: string | null;
